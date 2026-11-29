@@ -5,8 +5,17 @@ SITES = {
     "IOST": "https://iost.tu.edu.np/notices",
     "FOHSS": "https://fohss.tu.edu.np/notices",
 }
-# Yo keyword haru title ma bhaye matra notification aauxa (khali [] rakhe sabai aauxa)
-KEYWORDS = ["csit", "bit", "bca", "bachelor in information technology"]
+
+# Filter band garna chahe FILTER = False garnu (sabai notice aauxa)
+FILTER = True
+KEYWORDS = [
+    "csit", "bca",
+    "bachelor in information technology",
+    "bachelor of information technology",
+    "bachelor of computer application",
+    "bachelor of computer applications",
+    "सीएसआईटी", "बीसीए", "बीआईटी", "बि.सि.ए", "सि.एस.आई.टी",
+]
 
 TG_TOKEN = os.environ["TG_TOKEN"]
 TG_CHAT = os.environ["TG_CHAT"]
@@ -15,9 +24,20 @@ STATE = "seen.json"
 first_run = not os.path.exists(STATE)
 seen = set(json.load(open(STATE))) if not first_run else set()
 
+def clean(s):
+    s = s.lower().replace(".", "").replace("-", "")
+    for a, b in [("ी", "ि"), ("ू", "ु"), ("ई", "इ"), ("ऊ", "उ")]:
+        s = s.replace(a, b)
+    return s
+
 def matches(title):
-    t = title.lower()
-    return not KEYWORDS or any(re.search(r"\b" + re.escape(k) + r"\b", t) for k in KEYWORDS)
+    if not FILTER:
+        return True
+    t = clean(title)
+    if re.search(r"(?<![a-z])bit(?![a-z])", t):
+        return True
+    t_nospace = re.sub(r"\s+", "", t)
+    return any(re.sub(r"\s+", "", clean(k)) in t_nospace for k in KEYWORDS)
 
 for name, url in SITES.items():
     r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
