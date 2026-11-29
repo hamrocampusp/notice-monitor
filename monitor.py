@@ -7,7 +7,7 @@ SITES = {
 }
 
 # Filter band garna chahe FILTER = False garnu (sabai notice aauxa)
-FILTER = True
+FILTER = False
 KEYWORDS = [
     "csit", "bca",
     "bachelor in information technology",
