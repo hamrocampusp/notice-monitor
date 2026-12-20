@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: notice-monitor
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -17,9 +20,26 @@ jobs:
         env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
-      - run: |
+      - name: Commit state
+        run: |
           git config user.name bot
-          git config user.email bot@example.com
+          git config user.email bot@users.noreply.github.com
           git add seen.json
-          git commit -m "update" || true
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "update"
+          for i in 1 2 3; do
+            git push && exit 0
+            git fetch origin main
+            cp seen.json /tmp/mine.json
+            git reset --hard origin/main
+            python - <<'EOF'
+          import json, os
+          a = set(json.load(open("/tmp/mine.json")))
+          b = set(json.load(open("seen.json"))) if os.path.exists("seen.json") else set()
+          json.dump(sorted(a | b), open("seen.json", "w"), ensure_ascii=False)
+          EOF
+            git add seen.json
+            git diff --cached --quiet && exit 0
+            git commit -m "update"
+          done
+          exit 1
